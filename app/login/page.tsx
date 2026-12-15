@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
@@ -12,6 +12,12 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Arrivée juste après une inscription d'essai gratuit (/login?essai=1)
+  const [essaiActive, setEssaiActive] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("essai") === "1") setEssaiActive(true);
+  }, []);
 
   const handleSendCode = async () => {
     setError("");
@@ -78,6 +84,12 @@ export default function LoginPage() {
             Espace professionnel
           </p>
         </div>
+
+        {essaiActive && step === "email" && (
+          <div className="mb-6 rounded-2xl border border-[#b88a44] bg-[#f7f4ef] p-4 text-center text-sm text-gray-700">
+            Votre essai gratuit est activé ! Saisissez votre e-mail pour recevoir votre code de connexion.
+          </div>
+        )}
 
         {step === "email" && (
           <div className="space-y-4">
