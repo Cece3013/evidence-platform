@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
 
@@ -20,6 +20,13 @@ export default function InscriptionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [cgvAcceptee, setCgvAcceptee] = useState(false);
   const [error, setError] = useState("");
+  // Code d'essai gratuit transmis dans le lien (ex. /inscription?essai=AMIS2027)
+  const [codeEssai, setCodeEssai] = useState("");
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("essai");
+    if (code) setCodeEssai(code.trim());
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +59,7 @@ export default function InscriptionPage() {
           offerId: offer.id,
           subscriptionDate: new Date().toISOString(),
           cgvAcceptees: cgvAcceptee,
+          ...(codeEssai ? { codeEssai } : {}),
         }),
       });
 
@@ -84,6 +92,14 @@ export default function InscriptionPage() {
           Choisissez votre offre et créez votre compte professionnel.
         </p>
 
+        {codeEssai ? (
+          <div className="mt-10 rounded-3xl border-2 border-[#b88a44] bg-white p-6 text-center">
+            <p className="text-sm uppercase tracking-wide text-[#8c6b34]">Accès d'essai offert</p>
+            <p className="mt-2 text-gray-600">
+              Aucune carte bancaire ne vous sera demandée. L'essai s'arrête automatiquement à son terme, sans aucun prélèvement.
+            </p>
+          </div>
+        ) : (
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
           {OFFERS.map((offer) => (
             <button
@@ -103,6 +119,7 @@ export default function InscriptionPage() {
             </button>
           ))}
         </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-10 rounded-[36px] bg-white p-8 shadow-sm space-y-6">
           <div>
