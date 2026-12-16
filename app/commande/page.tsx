@@ -36,6 +36,11 @@ type Photo = {
   choixCuisine?: string;
 };
 
+// Photo complémentaire de la vidéo (pack Vente accélérée) : montrée telle quelle
+type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur" };
+const PACK_VIDEO = "pack_vente_acceleree";
+const MAX_PHOTOS_VIDEO = 10;
+
 export default function CommandePage() {
   const [step, setStep] = useState(1);
   const [formulas, setFormulas] = useState<any[]>([]);
@@ -44,6 +49,7 @@ export default function CommandePage() {
   const [formulaId, setFormulaId] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, number>>({});
+  const [photosVideo, setPhotosVideo] = useState<PhotoVideo[]>([]);
   const [client, setClient] = useState({ name: "", email: "", phone: "", address: "" });
   const [submitting, setSubmitting] = useState(false);
   // Acceptation des CGV + renonciation au droit de rétractation (obligatoire)
@@ -207,6 +213,36 @@ export default function CommandePage() {
     setStep(4);
   };
 
+  // ── Vidéo : 10 photos au plus, photos de la commande comprises ─────────────
+  const packVideo = !!selectedOptions[PACK_VIDEO];
+  const placesVideo = Math.max(0, MAX_PHOTOS_VIDEO - photos.length);
+  const photosVideoEnvoyees = photosVideo.filter((p) => p.etat === "prete" && p.url).slice(0, placesVideo);
+  const envoiVideoEnCours = packVideo && photosVideo.some((p) => p.etat === "envoi");
+
+  const ajouterPhotosVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const restantes = placesVideo - photosVideo.length;
+    const fichiers = Array.from(e.target.files || []).slice(0, Math.max(0, restantes));
+    e.target.value = "";
+    for (const file of fichiers) {
+      compteur.current += 1;
+      const id = `video-${compteur.current}`;
+      setPhotosVideo((prev) => [...prev, { id, preview: URL.createObjectURL(file), etat: "envoi" }]);
+      try {
+        const formData = new FormData();
+        formData.append("photo", file);
+        const res = await fetch(API_URL + "/api/payments/upload-photo", { method: "POST", body: formData });
+        const data = await res.json();
+        setPhotosVideo((prev) => prev.map((p) => (p.id === id
+          ? (res.ok && data.url ? { ...p, url: data.url, etat: "prete" } : { ...p, etat: "erreur" })
+          : p)));
+      } catch {
+        setPhotosVideo((prev) => prev.map((p) => (p.id === id ? { ...p, etat: "erreur" } : p)));
+      }
+    }
+  };
+
+  const retirerPhotoVideo = (id: string) => setPhotosVideo((prev) => prev.filter((p) => p.id !== id));
+
   const toggleOption = (id: string) => {
     setSelectedOptions((prev) => {
       const next = { ...prev };
@@ -232,6 +268,10 @@ export default function CommandePage() {
     }
     if (!cgvAcceptee) {
       setError("Merci d'accepter les conditions générales de vente pour continuer.");
+      return;
+    }
+    if (envoiVideoEnCours) {
+      setError("Des photos pour la vidéo sont encore en cours d'envoi. Patientez quelques secondes.");
       return;
     }
     setSubmitting(true);
@@ -261,6 +301,8 @@ export default function CommandePage() {
             jeton: p.jeton,
             choixCuisine: p.etat === "choix" ? p.choixCuisine : undefined,
           })),
+          // Photos complémentaires de la vidéo (pack Vente accélérée uniquement)
+          photosVideo: packVideo ? photosVideoEnvoyees.map((p) => p.url) : [],
         }),
       });
 
@@ -510,6 +552,54 @@ export default function CommandePage() {
                     <span className="flex-1 text-sm font-medium">{o.label}</span>
                     <span className="text-sm">{o.price}€</span>
                   </label>
+                  {o.id === PACK_VIDEO && (
+                    <p className="mt-2 pl-7 text-xs text-gray-500">
+                      Inclut la vidéo Avant / Après de votre bien, en format réseaux sociaux et en format annonce.
+                    </p>
+                  )}
+                  {o.id === PACK_VIDEO && packVideo && (
+                    <div className="mt-4 rounded-2xl bg-[#fdfaf5] p-4">
+                      <p className="text-sm font-medium">Photos complémentaires pour la vidéo (facultatif)</p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        La vidéo reprend vos pièces transformées. Vous pouvez y ajouter d&apos;autres photos du bien
+                        (façade, jardin, entrée…), montrées telles quelles. 10 photos au maximum en tout.
+                      </p>
+                      {placesVideo === 0 ? (
+                        <p className="mt-3 text-xs text-gray-500">Votre commande compte déjà 10 photos : la vidéo est complète.</p>
+                      ) : (
+                        <>
+                          <p className="mt-3 text-xs font-medium text-[#8c6b34]">
+                            Il vous reste {Math.max(0, placesVideo - photosVideo.length)} photo(s) possible(s) pour la vidéo.
+                          </p>
+                          {photosVideo.length > 0 && (
+                            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                              {photosVideo.map((p) => (
+                                <div key={p.id} className="relative">
+                                  <img src={p.preview} alt="" className="h-20 w-full rounded-xl object-cover" />
+                                  <button
+                                    type="button"
+                                    onClick={() => retirerPhotoVideo(p.id)}
+                                    className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs"
+                                    aria-label="Retirer la photo"
+                                  >
+                                    ✕
+                                  </button>
+                                  {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
+                                  {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">Échec, retirez-la et réessayez</p>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {photosVideo.length < placesVideo && (
+                            <label className="mt-3 inline-block cursor-pointer rounded-xl border border-[#d8c5a2] px-4 py-2 text-xs">
+                              Ajouter des photos
+                              <input type="file" accept="image/*" multiple onChange={ajouterPhotosVideo} className="hidden" />
+                            </label>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                   {o.multiple && selectedOptions[o.id] && (
                     <div className="mt-3 flex items-center gap-3">
                       <span className="text-sm text-gray-500">Quantité</span>
@@ -585,6 +675,12 @@ export default function CommandePage() {
                   <span className="text-gray-500">Photos</span>
                   <span>{photos.length}</span>
                 </div>
+                {packVideo && photosVideoEnvoyees.length > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Photos complémentaires pour la vidéo</span>
+                    <span>{photosVideoEnvoyees.length}</span>
+                  </div>
+                )}
                 {Object.entries(selectedOptions).map(([id, qty]) => {
                   const o = optionsList.find((x) => x.id === id);
                   return (
