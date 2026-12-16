@@ -153,6 +153,54 @@ export default function SuiviPage() {
           </section>
         )}
 
+        {/* Vidéo Avant / Après (pack Vente accélérée) */}
+        {data.pretALivrer && data.videoDemandee && !data.video && (
+          <section className="rounded-[36px] bg-white p-8 shadow-sm text-center">
+            <p className="text-lg font-medium">Votre vidéo est en préparation</p>
+            <p className="mt-3 text-gray-600">
+              Elle sera disponible ici dans quelques minutes, et vous la recevrez aussi par e-mail.
+            </p>
+          </section>
+        )}
+
+        {data.video && (
+          <section className="rounded-[36px] bg-white p-8 shadow-sm">
+            <div className="text-center">
+              <p className="text-lg font-medium">Votre vidéo Avant / Après</p>
+              <p className="mt-2 text-gray-600">
+                Livrée sans musique : ajoutez celle de votre choix directement dans Instagram ou TikTok.
+              </p>
+            </div>
+            <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
+              {[
+                { url: data.video.verticale, titre: "Format vertical", usage: "Instagram, TikTok, Stories" },
+                { url: data.video.horizontale, titre: "Format horizontal", usage: "Annonces, YouTube" },
+              ].filter((v) => v.url).map((v) => (
+                <div key={v.titre} className="text-center">
+                  <p className="text-sm font-medium text-[#8c6b34]">{v.titre}</p>
+                  <p className="mb-3 text-xs text-gray-400">{v.usage}</p>
+                  <video
+                    src={v.url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="mx-auto max-h-[480px] w-full rounded-2xl bg-black"
+                  />
+                  <a
+                    href={v.url.includes("/upload/") ? v.url.replace("/upload/", "/upload/fl_attachment/") : v.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-block rounded-xl border border-[#d8c5a2] px-5 py-2 text-sm transition hover:bg-[#f7f4ef]"
+                  >
+                    Télécharger
+                  </a>
+                </div>
+              ))}
+            </div>
+            <p className="mt-6 text-center text-xs text-gray-400">La vidéo reste disponible pendant 6 mois.</p>
+          </section>
+        )}
+
         <section className="text-center">
           <p className="text-sm text-gray-500">
             Une question sur votre commande ?{" "}
