@@ -107,6 +107,10 @@ type Photo = {
   choixCuisine?: string;
 };
 
+// Vidéo (lot C) : photos complémentaires, montrées telles quelles dans la vidéo
+type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur" };
+const MAX_PHOTOS_VIDEO = 10; // photos du projet + photos complémentaires
+
 export default function RealEstateStagingDashboard() {
   const router = useRouter();
   const [account, setAccount] = useState<any>(null);
@@ -122,6 +126,10 @@ export default function RealEstateStagingDashboard() {
   const [quantiteAchat, setQuantiteAchat] = useState(5);
   const [achatEnCours, setAchatEnCours] = useState(false);
   const [messageAchat, setMessageAchat] = useState("");
+  // Vidéo : case cochée par défaut, photos complémentaires facultatives
+  const [creerVideo, setCreerVideo] = useState(true);
+  const [photosVideo, setPhotosVideo] = useState<PhotoVideo[]>([]);
+  const compteurVideo = useRef(0);
 
   photosRef.current = photos;
   const isVide = typeBien === "vide";
@@ -313,12 +321,44 @@ export default function RealEstateStagingDashboard() {
   const enTraitement = photos.some((p) => p.etat === "envoi" || p.etat === "verification");
   const depasseQuota = quota ? photos.length > quota.restantes : false;
 
+  // ── Vidéo : quota du mois et photos complémentaires (10 photos au plus en tout)
+  const quotaVideoAtteint = quota ? (quota.videosRestantes ?? 1) <= 0 : false;
+  const videoActive = creerVideo && !quotaVideoAtteint;
+  const placesVideo = Math.max(0, MAX_PHOTOS_VIDEO - photos.length);
+  const photosVideoEnvoyees = photosVideo.filter((p) => p.etat === "prete" && p.url).slice(0, placesVideo);
+  const envoiVideoEnCours = videoActive && photosVideo.some((p) => p.etat === "envoi");
+
+  const ajouterPhotosVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const restantes = placesVideo - photosVideo.length;
+    const fichiers = Array.from(e.target.files || []).slice(0, Math.max(0, restantes));
+    e.target.value = "";
+    for (const file of fichiers) {
+      compteurVideo.current += 1;
+      const id = `video-${compteurVideo.current}`;
+      setPhotosVideo((prev) => [...prev, { id, preview: URL.createObjectURL(file), etat: "envoi" }]);
+      try {
+        const formData = new FormData();
+        formData.append("photo", file);
+        const res = await fetch(API_URL + "/api/payments/upload-photo", { method: "POST", body: formData });
+        const data = await res.json();
+        setPhotosVideo((prev) => prev.map((p) => (p.id === id
+          ? (res.ok && data.url ? { ...p, url: data.url, etat: "prete" } : { ...p, etat: "erreur" })
+          : p)));
+      } catch {
+        setPhotosVideo((prev) => prev.map((p) => (p.id === id ? { ...p, etat: "erreur" } : p)));
+      }
+    }
+  };
+
+  const retirerPhotoVideo = (id: string) => setPhotosVideo((prev) => prev.filter((p) => p.id !== id));
+
   const handleSubmitProject = async () => {
     setMessage("");
     if (!projectName.trim()) return setMessage("Veuillez entrer un nom de projet.");
     if (!typeBien) return setMessage("Choisissez bien vide ou bien habité.");
     if (!toutesPretes) return setMessage("Toutes les photos doivent être acceptées avant l'envoi.");
     if (depasseQuota) return setMessage(`Il vous reste ${quota.restantes} photo(s).`);
+    if (envoiVideoEnCours) return setMessage("Patientez : les photos de la vidéo sont en cours d'envoi.");
 
     setSubmitting(true);
     try {
@@ -340,16 +380,23 @@ export default function RealEstateStagingDashboard() {
                 ? p.choixCuisine || "valorisation_douce"
                 : undefined,
           })),
+          video: videoActive,
+          photosVideo: videoActive ? photosVideoEnvoyees.map((p) => ({ url: p.url })) : [],
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setMessage(data.error || "Erreur lors de la création du projet.");
       } else {
-        setMessage("Projet envoyé ! Vos visuels seront disponibles dans « Mes projets » après validation par notre équipe.");
+        setMessage(
+          "Projet envoyé ! Vos visuels seront disponibles dans « Mes projets » après validation par notre équipe." +
+            (videoActive ? " La vidéo sera créée dès la livraison des visuels." : "")
+        );
         setProjectName("");
         setTypeBien("");
         setPhotos([]);
+        setPhotosVideo([]);
+        setCreerVideo(true);
         fetchQuota();
       }
     } catch {
@@ -394,6 +441,11 @@ export default function RealEstateStagingDashboard() {
                   <p className="text-xs text-gray-500">
                     {quota.inclusRestantes} / {quota.inclus} incluses ce mois-ci
                     {quota.supplementaires > 0 ? ` + ${quota.supplementaires} supplémentaire(s)` : ""}
+                  </p>
+                )}
+                {quota && quota.videosIncluses !== undefined && (
+                  <p className="text-xs text-gray-500">
+                    Vidéos : {quota.videosRestantes} / {quota.videosIncluses} restante(s) ce mois-ci
                   </p>
                 )}
               </div>
@@ -570,6 +622,78 @@ export default function RealEstateStagingDashboard() {
                   </div>
                 ))}
 
+                {typeBien && (
+                  <div className="rounded-2xl border border-[#efe6d8] bg-white p-5">
+                    <label className={"flex gap-3 text-sm " + (quotaVideoAtteint ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
+                      <input
+                        type="checkbox"
+                        checked={videoActive}
+                        disabled={quotaVideoAtteint}
+                        onChange={(e) => setCreerVideo(e.target.checked)}
+                        className="mt-1"
+                      />
+                      <span>
+                        <span className="font-medium">Créer la vidéo</span>
+                        <span className="mt-1 block text-gray-500">
+                          Vidéo Avant / Après aux couleurs de votre agence, en format vertical (réseaux sociaux) et horizontal (portails),
+                          créée automatiquement à la livraison des visuels.
+                        </span>
+                        {quota && quota.videosIncluses !== undefined && (
+                          <span className="mt-1 block text-xs text-[#8c6b34]">
+                            {quotaVideoAtteint
+                              ? `Quota vidéo du mois atteint (${quota.videosIncluses} incluse(s) dans votre offre). Il sera renouvelé le 1er du mois.`
+                              : `Vidéos ce mois-ci : ${quota.videosUtilisees} / ${quota.videosIncluses} utilisée(s).`}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+
+                    {videoActive && (
+                      <div className="mt-4 rounded-2xl bg-[#fdfaf5] p-4">
+                        <p className="text-sm font-medium">Photos complémentaires pour la vidéo (facultatif)</p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          La vidéo reprend vos pièces transformées. Vous pouvez y ajouter d&apos;autres photos du bien
+                          (façade, jardin, vue…), montrées telles quelles et non décomptées de vos photos. 10 photos au maximum en tout.
+                        </p>
+                        {placesVideo === 0 ? (
+                          <p className="mt-3 text-xs text-gray-500">Votre projet compte déjà 10 photos : la vidéo est complète.</p>
+                        ) : (
+                          <>
+                            <p className="mt-3 text-xs font-medium text-[#8c6b34]">
+                              Il vous reste {Math.max(0, placesVideo - photosVideo.length)} photo(s) possible(s) pour la vidéo.
+                            </p>
+                            {photosVideo.length > 0 && (
+                              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                {photosVideo.map((p) => (
+                                  <div key={p.id} className="relative">
+                                    <img src={p.preview} alt="" className="h-20 w-full rounded-xl object-cover" />
+                                    <button
+                                      type="button"
+                                      onClick={() => retirerPhotoVideo(p.id)}
+                                      className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs"
+                                      aria-label="Retirer la photo"
+                                    >
+                                      ✕
+                                    </button>
+                                    {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
+                                    {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">Échec, retirez-la et réessayez</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {photosVideo.length < placesVideo && (
+                              <label className="mt-3 inline-block cursor-pointer rounded-xl border border-[#d8c5a2] px-4 py-2 text-xs">
+                                Ajouter des photos
+                                <input type="file" accept="image/*" multiple onChange={ajouterPhotosVideo} className="hidden" />
+                              </label>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {depasseQuota && (
                   <p className="text-sm text-red-600">
                     Il vous reste {quota.restantes} photo(s). Retirez des photos, ou achetez des photos supplémentaires ci-dessous.
@@ -582,7 +706,7 @@ export default function RealEstateStagingDashboard() {
 
                 <button
                   onClick={handleSubmitProject}
-                  disabled={submitting || !toutesPretes || enTraitement || depasseQuota || !projectName.trim()}
+                  disabled={submitting || !toutesPretes || enTraitement || envoiVideoEnCours || depasseQuota || !projectName.trim()}
                   className="rounded-2xl bg-[#b88a44] px-6 py-4 font-medium text-white shadow-md transition hover:opacity-90 disabled:opacity-50"
                 >
                   {submitting ? "Envoi en cours..." : `Envoyer le projet${photos.length ? ` (${photos.length} photo${photos.length > 1 ? "s" : ""})` : ""}`}
