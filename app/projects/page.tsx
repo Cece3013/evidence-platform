@@ -114,6 +114,12 @@ export default function ProjectsPage() {
                       {project.status}
                     </div>
 
+                    {project.videoDemandee && (
+                      <div className="absolute right-5 top-5 rounded-full bg-[#b88a44] px-4 py-2 text-xs font-medium text-white">
+                        {project.statutVideo === "Prête" ? "Vidéo prête" : "Vidéo demandée"}
+                      </div>
+                    )}
+
                     <div className="absolute bottom-5 left-5 rounded-2xl bg-black/70 px-4 py-3 text-white backdrop-blur-sm">
                       <p className="text-sm opacity-80">
                         {project.projectId}
