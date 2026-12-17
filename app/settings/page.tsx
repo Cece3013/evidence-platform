@@ -18,6 +18,11 @@ export default function SettingsPage() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [siret, setSiret] = useState("");
+  const [website, setWebsite] = useState("");
+  // Logo de l'agence (affiché sur ses vidéos)
+  const [logo, setLogo] = useState<string | null>(null);
+  const [logoEnvoi, setLogoEnvoi] = useState(false);
+  const [messageLogo, setMessageLogo] = useState("");
 
   useEffect(() => {
     fetchAccount();
@@ -44,6 +49,8 @@ export default function SettingsPage() {
       setPhone(data.phone || "");
       setAddress(data.address || "");
       setSiret(data.siret || "");
+      setWebsite(data.website || "");
+      setLogo(data.logo || null);
     } catch (err) {
       console.error(err);
     }
@@ -62,7 +69,7 @@ export default function SettingsPage() {
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({ companyName, phone, address, siret }),
+        body: JSON.stringify({ companyName, phone, address, siret, website }),
       });
 
       const data = await res.json();
@@ -77,6 +84,57 @@ export default function SettingsPage() {
       setMessage("Erreur réseau.");
     }
     setSaving(false);
+  };
+
+  const envoyerLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier) return;
+    setMessageLogo("");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(fichier.type)) {
+      setMessageLogo("Choisissez une image PNG, JPG ou WebP.");
+      return;
+    }
+    if (fichier.size > 5 * 1024 * 1024) {
+      setMessageLogo("Logo trop lourd (5 Mo au plus).");
+      return;
+    }
+    setLogoEnvoi(true);
+    try {
+      const formData = new FormData();
+      formData.append("logo", fichier);
+      const res = await fetch(API_URL + "/api/pro/auth/logo", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + localStorage.getItem("evidence_pro_token") },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) setMessageLogo(data.error || "Envoi du logo impossible.");
+      else {
+        setLogo(data.logo);
+        setMessageLogo("Logo enregistré : il apparaîtra sur vos prochaines vidéos.");
+      }
+    } catch {
+      setMessageLogo("Erreur réseau.");
+    }
+    setLogoEnvoi(false);
+  };
+
+  const retirerLogo = async () => {
+    if (!confirm("Retirer votre logo ? Vos prochaines vidéos afficheront le nom de votre agence.")) return;
+    setMessageLogo("");
+    try {
+      const res = await fetch(API_URL + "/api/pro/auth/logo", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + localStorage.getItem("evidence_pro_token") },
+      });
+      if (res.ok) {
+        setLogo(null);
+        setMessageLogo("Logo retiré.");
+      } else setMessageLogo("Impossible de retirer le logo.");
+    } catch {
+      setMessageLogo("Erreur réseau.");
+    }
   };
 
   const handleLogout = () => {
@@ -160,6 +218,18 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
+                  <label className="block text-sm text-gray-600 mb-2">Site web</label>
+                  <input
+                    type="text"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="www.votre-agence.fr"
+                    className="w-full rounded-2xl border border-[#e8dfd2] px-4 py-3 text-sm"
+                  />
+                  <p className="mt-1 text-xs text-gray-400">Affiché à la fin de vos vidéos, avec votre téléphone.</p>
+                </div>
+
+                <div>
                   <label className="block text-sm text-gray-600 mb-2">Adresse</label>
                   <textarea
                     value={address}
@@ -182,6 +252,35 @@ export default function SettingsPage() {
                 </button>
               </div>
 
+            </section>
+
+            <section className="rounded-[36px] bg-white p-8 shadow-sm max-w-2xl">
+              <h2 className="text-xl font-semibold">Votre logo sur les vidéos</h2>
+              <p className="mt-2 text-sm text-gray-500">
+                Il s&apos;affiche en haut de chaque image et sur les écrans d&apos;ouverture et de fin de vos vidéos.
+                Idéalement un PNG à fond transparent, 5 Mo au plus. Sans logo, c&apos;est le nom de votre agence qui s&apos;affiche.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-6">
+                <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-[#e8dfd2] bg-[#f7f4ef] p-3">
+                  {logo ? (
+                    <img src={logo} alt="Logo de l'agence" className="max-h-full max-w-full object-contain" />
+                  ) : (
+                    <span className="text-xs text-gray-400">Aucun logo</span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-3">
+                  <label className={"inline-block cursor-pointer rounded-2xl bg-[#b88a44] px-5 py-3 text-sm font-medium text-white shadow-md " + (logoEnvoi ? "opacity-50" : "hover:opacity-90")}>
+                    {logoEnvoi ? "Envoi..." : logo ? "Changer le logo" : "Ajouter un logo"}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={envoyerLogo} disabled={logoEnvoi} className="hidden" />
+                  </label>
+                  {logo && (
+                    <button onClick={retirerLogo} className="text-left text-sm text-red-600">
+                      Retirer le logo
+                    </button>
+                  )}
+                </div>
+              </div>
+              {messageLogo && <p className="mt-4 text-sm text-[#8c6b34]">{messageLogo}</p>}
             </section>
 
             <section className="rounded-[36px] bg-white p-8 shadow-sm max-w-2xl">
