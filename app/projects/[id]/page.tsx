@@ -101,6 +101,60 @@ export default function ProjectDetailsPage() {
                   </div>
                 </section>
 
+                {/* Vidéo Avant / Après (lot C) */}
+                {projet.videoDemandee && !projet.video && (
+                  <section className="rounded-[32px] bg-white p-8 text-center shadow-sm">
+                    <p className="text-lg font-medium">
+                      {projet.statutVideo === "Expirée" ? "Vidéo expirée" : "Votre vidéo est en préparation"}
+                    </p>
+                    <p className="mt-2 text-sm text-gray-500">
+                      {projet.statutVideo === "Expirée"
+                        ? "Les vidéos sont conservées 6 mois."
+                        : projet.statutVideo === "Erreur"
+                        ? "Notre équipe a été prévenue et la relance au plus vite."
+                        : "Elle sera créée automatiquement dès la livraison des visuels, et vous la recevrez aussi par e-mail."}
+                    </p>
+                  </section>
+                )}
+
+                {projet.video && (
+                  <section className="rounded-[32px] bg-white p-8 shadow-sm">
+                    <div className="text-center">
+                      <p className="text-lg font-medium">Votre vidéo Avant / Après</p>
+                      <p className="mt-2 text-sm text-gray-600">
+                        Livrée sans musique : ajoutez celle de votre choix directement dans Instagram ou TikTok.
+                      </p>
+                    </div>
+                    <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
+                      {[
+                        { url: projet.video.verticale, titre: "Format vertical", usage: "Instagram, TikTok, Stories" },
+                        { url: projet.video.horizontale, titre: "Format horizontal", usage: "Portails, site de l'agence, YouTube" },
+                      ].filter((v) => v.url).map((v) => (
+                        <div key={v.titre} className="text-center">
+                          <p className="text-sm font-medium text-[#8c6b34]">{v.titre}</p>
+                          <p className="mb-3 text-xs text-gray-400">{v.usage}</p>
+                          <video
+                            src={v.url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="mx-auto max-h-[480px] w-full rounded-2xl bg-black"
+                          />
+                          <a
+                            href={v.url.includes("/upload/") ? v.url.replace("/upload/", "/upload/fl_attachment/") : v.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-3 inline-block rounded-2xl bg-[#b88a44] px-5 py-2 text-sm font-medium text-white"
+                          >
+                            Télécharger
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-6 text-center text-xs text-gray-400">La vidéo reste disponible pendant 6 mois.</p>
+                  </section>
+                )}
+
                 {projet.paires.length === 0 ? (
                   <section className="rounded-[32px] bg-white p-12 text-center shadow-sm">
                     <p className="text-gray-600">Vos visuels sont en cours de préparation.</p>
