@@ -108,7 +108,25 @@ type Photo = {
 };
 
 // Vidéo (lot C) : photos complémentaires, montrées telles quelles dans la vidéo
-type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur" };
+type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur"; piece?: string };
+// Pièce de chaque photo complémentaire (nom affiché en haut de la photo dans la vidéo)
+const PIECES_COMPLEMENT = [
+  { id: "autre", label: "Autre (sans titre)" },
+  { id: "facade", label: "Façade" },
+  { id: "jardin", label: "Jardin" },
+  { id: "balcon_terrasse", label: "Terrasse / Balcon" },
+  { id: "vue", label: "Vue" },
+  { id: "piscine", label: "Piscine" },
+  { id: "entree", label: "Entrée" },
+  { id: "salon", label: "Salon" },
+  { id: "salle_a_manger", label: "Salle à manger" },
+  { id: "cuisine", label: "Cuisine" },
+  { id: "chambre", label: "Chambre" },
+  { id: "salle_bain", label: "Salle de bain" },
+  { id: "bureau", label: "Bureau" },
+  { id: "garage", label: "Garage" },
+];
+
 const MAX_PHOTOS_VIDEO = 10; // photos du projet + photos complémentaires
 
 export default function RealEstateStagingDashboard() {
@@ -381,7 +399,7 @@ export default function RealEstateStagingDashboard() {
                 : undefined,
           })),
           video: videoActive,
-          photosVideo: videoActive ? photosVideoEnvoyees.map((p) => ({ url: p.url })) : [],
+          photosVideo: videoActive ? photosVideoEnvoyees.map((p) => ({ url: p.url, piece: p.piece || "autre" })) : [],
         }),
       });
       const data = await res.json();
@@ -635,7 +653,7 @@ export default function RealEstateStagingDashboard() {
                       <span>
                         <span className="font-medium">Créer la vidéo</span>
                         <span className="mt-1 block text-gray-500">
-                          Vidéo Avant / Après aux couleurs de votre agence, en format vertical (réseaux sociaux) et horizontal (portails),
+                          Vidéo de votre bien aux couleurs de votre agence (Avant / Après pour un bien vide, photos valorisées pour un bien habité), en format vertical (réseaux sociaux) et horizontal (portails),
                           créée automatiquement à la livraison des visuels.
                         </span>
                         {quota && quota.videosIncluses !== undefined && (
@@ -654,6 +672,7 @@ export default function RealEstateStagingDashboard() {
                         <p className="mt-1 text-xs text-gray-500">
                           La vidéo reprend vos pièces transformées. Vous pouvez y ajouter d&apos;autres photos du bien
                           (façade, jardin, vue…), montrées telles quelles et non décomptées de vos photos. 10 photos au maximum en tout.
+                          Choisissez la pièce sous chaque photo pour que son nom s&apos;affiche dans la vidéo.
                         </p>
                         {placesVideo === 0 ? (
                           <p className="mt-3 text-xs text-gray-500">Votre projet compte déjà 10 photos : la vidéo est complète.</p>
@@ -675,6 +694,16 @@ export default function RealEstateStagingDashboard() {
                                     >
                                       ✕
                                     </button>
+                                    <select
+                                      value={p.piece || "autre"}
+                                      onChange={(e) => setPhotosVideo((prev) => prev.map((x) => (x.id === p.id ? { ...x, piece: e.target.value } : x)))}
+                                      className="mt-1 w-full rounded-lg border border-[#e8dfd2] bg-white px-1 py-1 text-[11px]"
+                                      aria-label="Pièce de la photo"
+                                    >
+                                      {PIECES_COMPLEMENT.map((o) => (
+                                        <option key={o.id} value={o.id}>{o.label}</option>
+                                      ))}
+                                    </select>
                                     {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
                                     {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">Échec, retirez-la et réessayez</p>}
                                   </div>
