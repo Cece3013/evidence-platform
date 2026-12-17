@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
 
 const OFFERS = [
-  { id: "pro_starter", priceId: "price_1TjdIzBtigY0O7pljXLznLIs", label: "PRO Starter", price: "49€/mois", description: "10 photos incluses par mois" },
-  { id: "pro_business", priceId: "price_1TjdJIBtigY0O7plmAViGr2c", label: "PRO Business", price: "99€/mois", description: "Idéal pour les agences actives" },
-  { id: "pro_agency", priceId: "price_1TjdJbBtigY0O7plhTK1GXe4", label: "PRO Agency", price: "199€/mois", description: "Pour les grands volumes" },
+  { id: "pro_starter", priceId: "price_1TjdIzBtigY0O7pljXLznLIs", label: "PRO Starter", price: "49€/mois", description: "10 photos et 2 vidéos incluses par mois" },
+  { id: "pro_business", priceId: "price_1TjdJIBtigY0O7plmAViGr2c", label: "PRO Business", price: "99€/mois", description: "30 photos et 5 vidéos incluses par mois – idéal pour les agences actives" },
+  { id: "pro_agency", priceId: "price_1TjdJbBtigY0O7plhTK1GXe4", label: "PRO Agency", price: "199€/mois", description: "80 photos et 10 vidéos incluses par mois – pour les grands volumes" },
 ];
 
 export default function InscriptionPage() {
