@@ -120,7 +120,7 @@ export default function ProjectDetailsPage() {
                 {projet.video && (
                   <section className="rounded-[32px] bg-white p-8 shadow-sm">
                     <div className="text-center">
-                      <p className="text-lg font-medium">Votre vidéo Avant / Après</p>
+                      <p className="text-lg font-medium">Votre vidéo</p>
                       <p className="mt-2 text-sm text-gray-600">
                         Livrée sans musique : ajoutez celle de votre choix directement dans Instagram ou TikTok.
                       </p>
