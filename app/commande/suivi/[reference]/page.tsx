@@ -153,7 +153,7 @@ export default function SuiviPage() {
           </section>
         )}
 
-        {/* Vidéo Avant / Après (pack Vente accélérée) */}
+        {/* Vidéo (pack Vente accélérée) */}
         {data.pretALivrer && data.videoDemandee && !data.video && (
           <section className="rounded-[36px] bg-white p-8 shadow-sm text-center">
             <p className="text-lg font-medium">Votre vidéo est en préparation</p>
@@ -166,7 +166,7 @@ export default function SuiviPage() {
         {data.video && (
           <section className="rounded-[36px] bg-white p-8 shadow-sm">
             <div className="text-center">
-              <p className="text-lg font-medium">Votre vidéo Avant / Après</p>
+              <p className="text-lg font-medium">Votre vidéo</p>
               <p className="mt-2 text-gray-600">
                 Livrée sans musique : ajoutez celle de votre choix directement dans Instagram ou TikTok.
               </p>
