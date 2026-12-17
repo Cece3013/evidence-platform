@@ -8,9 +8,9 @@ import ProtectedRoute from "@/app/components/ProtectedRoute";
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
 
 const OFFERS = [
-  { id: "pro_starter", label: "PRO Starter — 49€/mois" },
-  { id: "pro_business", label: "PRO Business — 99€/mois" },
-  { id: "pro_agency", label: "PRO Agency — 199€/mois" },
+  { id: "pro_starter", label: "PRO Starter — 49€/mois · 10 photos et 2 vidéos par mois" },
+  { id: "pro_business", label: "PRO Business — 99€/mois · 30 photos et 5 vidéos par mois" },
+  { id: "pro_agency", label: "PRO Agency — 199€/mois · 80 photos et 10 vidéos par mois" },
 ];
 
 function formatDate(unixSeconds: number) {
