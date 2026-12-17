@@ -37,7 +37,25 @@ type Photo = {
 };
 
 // Photo complémentaire de la vidéo (pack Vente accélérée) : montrée telle quelle
-type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur" };
+type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur"; piece?: string };
+// Pièce de chaque photo complémentaire (nom affiché en haut de la photo dans la vidéo)
+const PIECES_COMPLEMENT = [
+  { id: "autre", label: "Autre (sans titre)" },
+  { id: "facade", label: "Façade" },
+  { id: "jardin", label: "Jardin" },
+  { id: "balcon_terrasse", label: "Terrasse / Balcon" },
+  { id: "vue", label: "Vue" },
+  { id: "piscine", label: "Piscine" },
+  { id: "entree", label: "Entrée" },
+  { id: "salon", label: "Salon" },
+  { id: "salle_a_manger", label: "Salle à manger" },
+  { id: "cuisine", label: "Cuisine" },
+  { id: "chambre", label: "Chambre" },
+  { id: "salle_bain", label: "Salle de bain" },
+  { id: "bureau", label: "Bureau" },
+  { id: "garage", label: "Garage" },
+];
+
 const PACK_VIDEO = "pack_vente_acceleree";
 const MAX_PHOTOS_VIDEO = 10;
 
@@ -302,7 +320,7 @@ export default function CommandePage() {
             choixCuisine: p.etat === "choix" ? p.choixCuisine : undefined,
           })),
           // Photos complémentaires de la vidéo (pack Vente accélérée uniquement)
-          photosVideo: packVideo ? photosVideoEnvoyees.map((p) => p.url) : [],
+          photosVideo: packVideo ? photosVideoEnvoyees.map((p) => ({ url: p.url, piece: p.piece || "autre" })) : [],
         }),
       });
 
@@ -554,7 +572,7 @@ export default function CommandePage() {
                   </label>
                   {o.id === PACK_VIDEO && (
                     <p className="mt-2 pl-7 text-xs text-gray-500">
-                      Inclut la vidéo Avant / Après de votre bien, en format réseaux sociaux et en format annonce.
+                      Inclut la vidéo de votre bien (Avant / Après pour un bien vide, photos valorisées pour un bien habité), en format réseaux sociaux et en format annonce.
                     </p>
                   )}
                   {o.id === PACK_VIDEO && packVideo && (
@@ -563,6 +581,7 @@ export default function CommandePage() {
                       <p className="mt-1 text-xs text-gray-500">
                         La vidéo reprend vos pièces transformées. Vous pouvez y ajouter d&apos;autres photos du bien
                         (façade, jardin, entrée…), montrées telles quelles. 10 photos au maximum en tout.
+                        Choisissez la pièce sous chaque photo pour que son nom s&apos;affiche dans la vidéo.
                       </p>
                       {placesVideo === 0 ? (
                         <p className="mt-3 text-xs text-gray-500">Votre commande compte déjà 10 photos : la vidéo est complète.</p>
@@ -584,6 +603,16 @@ export default function CommandePage() {
                                   >
                                     ✕
                                   </button>
+                                  <select
+                                    value={p.piece || "autre"}
+                                    onChange={(e) => setPhotosVideo((prev) => prev.map((x) => (x.id === p.id ? { ...x, piece: e.target.value } : x)))}
+                                    className="mt-1 w-full rounded-lg border border-[#e8dfd2] bg-white px-1 py-1 text-[11px]"
+                                    aria-label="Pièce de la photo"
+                                  >
+                                    {PIECES_COMPLEMENT.map((o) => (
+                                      <option key={o.id} value={o.id}>{o.label}</option>
+                                    ))}
+                                  </select>
                                   {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
                                   {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">Échec, retirez-la et réessayez</p>}
                                 </div>
