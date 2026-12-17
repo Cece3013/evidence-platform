@@ -1,4 +1,3 @@
-
 export default function ConfidentialitePage() {
   return (
     <div className="min-h-screen bg-[#f7f4ef] text-[#1f1f1f] py-12 px-6">
@@ -22,6 +21,9 @@ export default function ConfidentialitePage() {
               <li>Adresse du bien concerné</li>
               <li>Informations transmises par le client (photos, description du bien, etc.)</li>
               <li>Données liées aux commandes</li>
+              <li>Pour les professionnels : nom de l&apos;agence, SIRET, téléphone, adresse, site web et logo</li>
+              <li>Photographies complémentaires transmises pour la vidéo</li>
+              <li>Visuels et vidéos réalisés à partir des photographies transmises</li>
             </ul>
           </section>
 
@@ -33,6 +35,8 @@ export default function ConfidentialitePage() {
               <li>gérer la relation client</li>
               <li>traiter les paiements et émettre les factures</li>
               <li>répondre aux demandes</li>
+              <li>réaliser les visuels et les vidéos de présentation du bien</li>
+              <li>illustrer la communication d&apos;Evidence Home Staging (site internet, réseaux sociaux), sauf opposition du client</li>
             </ul>
           </section>
 
@@ -56,6 +60,9 @@ export default function ConfidentialitePage() {
             <p className="mt-2">
               Les données sont conservées pendant une durée maximale de 3 ans après le dernier contact, à l&apos;exception des documents comptables conservés conformément aux obligations légales.
             </p>
+            <p className="mt-2">
+              Les vidéos réalisées sont conservées 6 mois après leur création, puis supprimées définitivement.
+            </p>
           </section>
 
           <section>
@@ -65,11 +72,13 @@ export default function ConfidentialitePage() {
             </p>
             <ul className="mt-2 list-disc pl-5 space-y-1">
               <li>Stripe — traitement sécurisé des paiements</li>
-              <li>Cloudinary — hébergement des photographies transmises</li>
+              <li>Cloudinary — hébergement des photographies, des vidéos et des logos</li>
               <li>Notion — gestion des dossiers clients</li>
               <li>Resend — envoi des emails transactionnels</li>
               <li>OpenAI — génération des projections visuelles</li>
               <li>Vercel et Railway — hébergement du site et des services</li>
+              <li>OVH — hébergement du nom de domaine et de la messagerie</li>
+              <li>Tally — questionnaires de retour d&apos;expérience</li>
             </ul>
             <p className="mt-2">
               Ces prestataires n&apos;utilisent les données que pour l&apos;exécution des services confiés. Certains d&apos;entre eux étant situés hors de l&apos;Union européenne, les transferts sont encadrés par les garanties prévues par le RGPD.
@@ -115,7 +124,7 @@ export default function ConfidentialitePage() {
           </section>
 
           <p className="pt-4 text-xs text-gray-400">
-            Dernière mise à jour : août 2026
+            Dernière mise à jour : décembre 2026
           </p>
 
         </div>
