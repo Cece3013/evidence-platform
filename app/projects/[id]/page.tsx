@@ -91,6 +91,7 @@ export default function ProjectDetailsPage() {
                   </div>
                 </section>
 
+                {projet.typeBien !== "Sans retouche" && (
                 <section className="grid grid-cols-2 gap-6">
                   <div className="rounded-3xl bg-white p-6 shadow-sm">
                     <p className="text-sm text-gray-500">Photos transmises</p>
@@ -101,6 +102,7 @@ export default function ProjectDetailsPage() {
                     <p className="mt-3 text-4xl font-bold">{projet.photosDelivered}</p>
                   </div>
                 </section>
+                )}
 
                 {/* Vidéo Avant / Après (lot C) */}
                 {projet.videoDemandee && !projet.video && (
@@ -167,7 +169,14 @@ export default function ProjectDetailsPage() {
                 )}
                 {projet.visite && <LienVisite visite={projet.visite} />}
 
-                {projet.paires.length === 0 ? (
+                {projet.typeBien === "Sans retouche" ? (
+                  <section className="rounded-[32px] bg-white p-12 text-center shadow-sm">
+                    <p className="text-gray-600">Projet « photos telles quelles »</p>
+                    <p className="mt-2 text-sm text-gray-400">
+                      Vos photos sont utilisées sans retouche pour la vidéo et / ou la visite ci-dessus, prêtes quelques minutes après l&apos;envoi.
+                    </p>
+                  </section>
+                ) : projet.paires.length === 0 ? (
                   <section className="rounded-[32px] bg-white p-12 text-center shadow-sm">
                     <p className="text-gray-600">Vos visuels sont en cours de préparation.</p>
                     <p className="mt-2 text-sm text-gray-400">
