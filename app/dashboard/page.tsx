@@ -108,7 +108,7 @@ type Photo = {
 };
 
 // Vidéo (lot C) : photos complémentaires, montrées telles quelles dans la vidéo
-type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur"; piece?: string };
+type PhotoVideo = { id: string; preview: string; url?: string; etat: "envoi" | "prete" | "erreur"; piece?: string; raison?: string };
 // Pièce de chaque photo complémentaire (nom affiché en haut de la photo dans la vidéo)
 const PIECES_COMPLEMENT = [
   { id: "autre", label: "Autre (sans titre)" },
@@ -128,6 +128,21 @@ const PIECES_COMPLEMENT = [
 ];
 
 const MAX_PHOTOS_VIDEO = 10; // photos du projet + photos complémentaires
+// Projet « Vidéo ou visite seule » (18/12/2026) : photos telles quelles, non décomptées
+const MAX_PHOTOS_SEULE = 20;
+const COTE_MIN_PHOTO = 1000; // pixels sur le plus grand côté : en dessous, la photo est trop petite
+
+// Dimensions d'une image avant envoi (null si le navigateur ne sait pas les lire)
+async function dimensionsImage(file: File): Promise<{ w: number; h: number } | null> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const d = { w: bmp.width, h: bmp.height };
+    bmp.close();
+    return d;
+  } catch {
+    return null;
+  }
+}
 
 export default function RealEstateStagingDashboard() {
   const router = useRouter();
@@ -136,6 +151,8 @@ export default function RealEstateStagingDashboard() {
   const [loading, setLoading] = useState(true);
   const [projectName, setProjectName] = useState("");
   const [typeBien, setTypeBien] = useState<"vide" | "habite" | "">("");
+  // 1re étape : transformer les photos, ou vidéo / visite seule avec les photos telles quelles
+  const [mode, setMode] = useState<"transformer" | "seule" | "">("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const photosRef = useRef<Photo[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -154,6 +171,7 @@ export default function RealEstateStagingDashboard() {
 
   photosRef.current = photos;
   const isVide = typeBien === "vide";
+  const seule = mode === "seule";
   const roomTypes = typeBien === "habite" ? ROOM_TYPES_HABITE : ROOM_TYPES_VIDE;
 
   useEffect(() => {
@@ -328,6 +346,15 @@ export default function RealEstateStagingDashboard() {
 
   const retirer = (id: string) => setPhotos((prev) => prev.filter((p) => p.id !== id));
 
+  const changerMode = (m: "transformer" | "seule") => {
+    if (m === mode) return;
+    if ((photos.length > 0 || photosVideo.length > 0) && !confirm("Changer de choix retire les photos déjà ajoutées. Continuer ?")) return;
+    setPhotos([]);
+    setPhotosVideo([]);
+    setTypeBien("");
+    setMode(m);
+  };
+
   const changerTypeBien = (t: "vide" | "habite") => {
     if (photos.length > 0 && t !== typeBien) {
       if (!confirm("Changer le type de bien retire les photos déjà ajoutées. Continuer ?")) return;
@@ -347,9 +374,10 @@ export default function RealEstateStagingDashboard() {
   const videoActive = creerVideo && !quotaVideoAtteint;
   const quotaVisiteAtteint = quota ? (quota.visitesRestantes ?? 1) <= 0 : false;
   const visiteActive = creerVisite && !quotaVisiteAtteint;
-  const placesVideo = Math.max(0, MAX_PHOTOS_VIDEO - photos.length);
+  const placesVideo = seule ? MAX_PHOTOS_SEULE : Math.max(0, MAX_PHOTOS_VIDEO - photos.length);
   const photosVideoEnvoyees = photosVideo.filter((p) => p.etat === "prete" && p.url).slice(0, placesVideo);
-  const envoiVideoEnCours = videoActive && photosVideo.some((p) => p.etat === "envoi");
+  const envoiVideoEnCours = (videoActive || seule) && photosVideo.some((p) => p.etat === "envoi");
+  const pretSeule = seule && photosVideoEnvoyees.length > 0 && !envoiVideoEnCours && (videoActive || visiteActive);
 
   const ajouterPhotosVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const restantes = placesVideo - photosVideo.length;
@@ -359,6 +387,14 @@ export default function RealEstateStagingDashboard() {
       compteurVideo.current += 1;
       const id = `video-${compteurVideo.current}`;
       setPhotosVideo((prev) => [...prev, { id, preview: URL.createObjectURL(file), etat: "envoi" }]);
+      // Contrôle automatique : une photo trop petite serait floue dans la vidéo et la visite
+      const dims = await dimensionsImage(file);
+      if (dims && Math.max(dims.w, dims.h) < COTE_MIN_PHOTO) {
+        setPhotosVideo((prev) => prev.map((p) => (p.id === id
+          ? { ...p, etat: "erreur", raison: `Photo trop petite (moins de ${COTE_MIN_PHOTO} pixels) : utilisez l'original.` }
+          : p)));
+        continue;
+      }
       try {
         const formData = new FormData();
         formData.append("photo", file);
@@ -375,9 +411,52 @@ export default function RealEstateStagingDashboard() {
 
   const retirerPhotoVideo = (id: string) => setPhotosVideo((prev) => prev.filter((p) => p.id !== id));
 
+  // Projet « Vidéo ou visite seule » : photos telles quelles, aucune photo décomptée
+  const envoyerSansRetouche = async () => {
+    if (!videoActive && !visiteActive) return setMessage("Cochez « Créer la vidéo », « Créer la visite » ou les deux.");
+    if (photosVideoEnvoyees.length === 0) return setMessage("Ajoutez au moins une photo.");
+    if (envoiVideoEnCours) return setMessage("Patientez : les photos sont en cours d'envoi.");
+    setSubmitting(true);
+    try {
+      const res = await fetch(API_URL + "/api/pro/projects/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
+        body: JSON.stringify({
+          mode: "sans_retouche",
+          projectName: projectName.trim(),
+          photosOriginales: photosVideoEnvoyees.map((p) => ({ url: p.url, piece: p.piece || "autre" })),
+          video: videoActive,
+          visite: visiteActive,
+          titreVisite: visiteActive ? titreVisite.trim() : "",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || "Erreur lors de la création du projet.");
+      } else {
+        setMessage(
+          "Projet envoyé ! " +
+            (videoActive && visiteActive ? "Votre vidéo et votre visite seront prêtes" : videoActive ? "Votre vidéo sera prête" : "Votre visite sera prête") +
+            " dans quelques minutes : vous les retrouverez dans « Mes projets » et par e-mail."
+        );
+        setProjectName("");
+        setMode("");
+        setPhotosVideo([]);
+        setCreerVideo(true);
+        setCreerVisite(true);
+        setTitreVisite("");
+        fetchQuota();
+      }
+    } catch {
+      setMessage("Erreur réseau.");
+    }
+    setSubmitting(false);
+  };
+
   const handleSubmitProject = async () => {
     setMessage("");
     if (!projectName.trim()) return setMessage("Veuillez entrer un nom de projet.");
+    if (seule) return envoyerSansRetouche();
     if (!typeBien) return setMessage("Choisissez bien vide ou bien habité.");
     if (!toutesPretes) return setMessage("Toutes les photos doivent être acceptées avant l'envoi.");
     if (depasseQuota) return setMessage(`Il vous reste ${quota.restantes} photo(s).`);
@@ -432,6 +511,37 @@ export default function RealEstateStagingDashboard() {
     }
     setSubmitting(false);
   };
+
+  // Grille des photos telles quelles (photos complémentaires ou projet « Vidéo ou visite seule »)
+  const grillePhotosVideo = photosVideo.length > 0 && (
+    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+      {photosVideo.map((p) => (
+        <div key={p.id} className="relative">
+          <img src={p.preview} alt="" className="h-20 w-full rounded-xl object-cover" />
+          <button
+            type="button"
+            onClick={() => retirerPhotoVideo(p.id)}
+            className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs"
+            aria-label="Retirer la photo"
+          >
+            ✕
+          </button>
+          <select
+            value={p.piece || "autre"}
+            onChange={(e) => setPhotosVideo((prev) => prev.map((x) => (x.id === p.id ? { ...x, piece: e.target.value } : x)))}
+            className="mt-1 w-full rounded-lg border border-[#e8dfd2] bg-white px-1 py-1 text-[11px]"
+            aria-label="Pièce de la photo"
+          >
+            {PIECES_COMPLEMENT.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+          {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
+          {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">{p.raison || "Échec, retirez-la et réessayez"}</p>}
+        </div>
+      ))}
+    </div>
+);
 
   if (loading) {
     return (
@@ -518,7 +628,30 @@ export default function RealEstateStagingDashboard() {
                 />
 
                 <div>
-                  <p className="mb-2 text-sm font-medium">Type de bien</p>
+                  <p className="mb-2 text-sm font-medium">1. Que voulez-vous faire ?</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {([
+                      ["transformer", "Transformer mes photos", "Retravaillées par Évidence (bien vide ou habité). Décomptées de vos photos."],
+                      ["seule", "Vidéo ou visite seule", "Vos photos telles quelles, sans retouche. Aucune photo décomptée."],
+                    ] as const).map(([m, titre, detail]) => (
+                      <button
+                        key={m}
+                        onClick={() => changerMode(m)}
+                        className={
+                          "rounded-2xl border px-4 py-3 text-left text-sm " +
+                          (mode === m ? "border-[#b88a44] bg-[#fbf7f0]" : "border-[#e8dfd2] bg-white")
+                        }
+                      >
+                        <span className="font-medium">{titre}</span>
+                        <span className="mt-1 block text-gray-500">{detail}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {mode === "transformer" && (
+                <div>
+                  <p className="mb-2 text-sm font-medium">2. Photos à transformer : type de bien</p>
                   <div className="grid grid-cols-2 gap-3">
                     {(["vide", "habite"] as const).map((t) => (
                       <button
@@ -537,6 +670,7 @@ export default function RealEstateStagingDashboard() {
                     ))}
                   </div>
                 </div>
+                )}
 
                 {typeBien && (
                   <div className="rounded-2xl bg-[#faf6ef] p-6">
@@ -655,7 +789,34 @@ export default function RealEstateStagingDashboard() {
                   </div>
                 ))}
 
-                {typeBien && (
+                {mode === "transformer" && photos.length > 0 && quota && (
+                  <p className="text-sm text-[#8c6b34]">
+                    {photos.length} photo(s) décomptée(s) : il vous en restera {Math.max(0, quota.restantes - photos.length)}.
+                  </p>
+                )}
+
+                {seule && (
+                  <div className="rounded-2xl bg-[#faf6ef] p-6">
+                    <p className="text-sm font-medium">2. Vos photos, telles quelles ({MAX_PHOTOS_SEULE} au maximum)</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Aucune retouche, aucune photo décomptée. Choisissez la pièce sous chaque photo : son nom s&apos;affiche dans la vidéo
+                      et la visite. La vidéo reprend les 10 premières photos.
+                    </p>
+                    {grillePhotosVideo}
+                    {photosVideo.length < MAX_PHOTOS_SEULE && (
+                      <label className="mt-3 inline-block cursor-pointer rounded-xl border border-[#d8c5a2] bg-white px-4 py-2 text-xs">
+                        Ajouter des photos
+                        <input type="file" accept="image/*" multiple onChange={ajouterPhotosVideo} className="hidden" />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {(typeBien || seule) && (
+                  <p className="pt-2 text-sm font-medium">{seule ? "3. Vidéo et / ou visite (au moins une)" : "3. En plus (facultatif)"}</p>
+                )}
+
+                {(typeBien || seule) && (
                   <div className="rounded-2xl border border-[#efe6d8] bg-white p-5">
                     <label className={"flex gap-3 text-sm " + (quotaVideoAtteint ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
                       <input
@@ -668,8 +829,9 @@ export default function RealEstateStagingDashboard() {
                       <span>
                         <span className="font-medium">Créer la vidéo</span>
                         <span className="mt-1 block text-gray-500">
-                          Vidéo de votre bien aux couleurs de votre agence (Avant / Après pour un bien vide, photos valorisées pour un bien habité), en format vertical (réseaux sociaux) et horizontal (portails),
-                          créée automatiquement à la livraison des visuels.
+                          {seule
+                            ? "Vidéo de vos photos aux couleurs de votre agence (10 premières photos), en format vertical (réseaux sociaux) et horizontal (portails), prête quelques minutes après l'envoi."
+                            : "Vidéo de votre bien aux couleurs de votre agence (Avant / Après pour un bien vide, photos valorisées pour un bien habité), en format vertical (réseaux sociaux) et horizontal (portails), créée automatiquement à la livraison des visuels."}
                         </span>
                         {quota && quota.videosIncluses !== undefined && (
                           <span className="mt-1 block text-xs text-[#8c6b34]">
@@ -681,9 +843,9 @@ export default function RealEstateStagingDashboard() {
                       </span>
                     </label>
 
-                    {videoActive && (
+                    {videoActive && !seule && (
                       <div className="mt-4 rounded-2xl bg-[#fdfaf5] p-4">
-                        <p className="text-sm font-medium">Photos complémentaires pour la vidéo (facultatif)</p>
+                        <p className="text-sm font-medium">Autres photos du bien, sans retouche (facultatif)</p>
                         <p className="mt-1 text-xs text-gray-500">
                           La vidéo reprend vos pièces transformées. Vous pouvez y ajouter d&apos;autres photos du bien
                           (façade, jardin, vue…), montrées telles quelles et non décomptées de vos photos. 10 photos au maximum en tout.
@@ -696,35 +858,7 @@ export default function RealEstateStagingDashboard() {
                             <p className="mt-3 text-xs font-medium text-[#8c6b34]">
                               Il vous reste {Math.max(0, placesVideo - photosVideo.length)} photo(s) possible(s) pour la vidéo.
                             </p>
-                            {photosVideo.length > 0 && (
-                              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                {photosVideo.map((p) => (
-                                  <div key={p.id} className="relative">
-                                    <img src={p.preview} alt="" className="h-20 w-full rounded-xl object-cover" />
-                                    <button
-                                      type="button"
-                                      onClick={() => retirerPhotoVideo(p.id)}
-                                      className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs"
-                                      aria-label="Retirer la photo"
-                                    >
-                                      ✕
-                                    </button>
-                                    <select
-                                      value={p.piece || "autre"}
-                                      onChange={(e) => setPhotosVideo((prev) => prev.map((x) => (x.id === p.id ? { ...x, piece: e.target.value } : x)))}
-                                      className="mt-1 w-full rounded-lg border border-[#e8dfd2] bg-white px-1 py-1 text-[11px]"
-                                      aria-label="Pièce de la photo"
-                                    >
-                                      {PIECES_COMPLEMENT.map((o) => (
-                                        <option key={o.id} value={o.id}>{o.label}</option>
-                                      ))}
-                                    </select>
-                                    {p.etat === "envoi" && <p className="mt-1 text-[10px] text-gray-500">Envoi…</p>}
-                                    {p.etat === "erreur" && <p className="mt-1 text-[10px] text-red-600">Échec, retirez-la et réessayez</p>}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                            {grillePhotosVideo}
                             {photosVideo.length < placesVideo && (
                               <label className="mt-3 inline-block cursor-pointer rounded-xl border border-[#d8c5a2] px-4 py-2 text-xs">
                                 Ajouter des photos
@@ -738,7 +872,7 @@ export default function RealEstateStagingDashboard() {
                   </div>
                 )}
 
-                {typeBien && (
+                {(typeBien || seule) && (
                   <div className="rounded-2xl border border-[#efe6d8] bg-white p-5">
                     <label className={"flex gap-3 text-sm " + (quotaVisiteAtteint ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
                       <input
@@ -752,8 +886,8 @@ export default function RealEstateStagingDashboard() {
                         <span className="font-medium">Créer la visite</span>
                         <span className="mt-1 block text-gray-500">
                           Visite en images de votre bien à partager par lien ou QR code : les acquéreurs parcourent le bien pièce par pièce
-                          ({typeBien === "vide" ? "avant / après" : "visuels valorisés"}), aux couleurs de votre agence. Créée automatiquement à la
-                          livraison des visuels, en ligne pendant 6 mois.
+                          ({seule ? "vos photos telles quelles" : typeBien === "vide" ? "avant / après" : "visuels valorisés"}), aux couleurs de votre agence.
+                          {seule ? " Prête quelques minutes après l'envoi" : " Créée automatiquement à la livraison des visuels"}, en ligne pendant 6 mois.
                         </span>
                         {quota && quota.visitesIncluses !== undefined && (
                           <span className="mt-1 block text-xs text-[#8c6b34]">
@@ -794,9 +928,15 @@ export default function RealEstateStagingDashboard() {
                 )}
                 {message && <p className="text-sm text-[#8c6b34]">{message}</p>}
 
+                {seule && (
+                  <p className="text-xs text-gray-500">
+                    Vos photos sont utilisées telles quelles : vérifiez qu&apos;elles ne montrent ni personnes ni documents personnels.
+                  </p>
+                )}
+
                 <button
                   onClick={handleSubmitProject}
-                  disabled={submitting || !toutesPretes || enTraitement || envoiVideoEnCours || depasseQuota || !projectName.trim()}
+                  disabled={submitting || (seule ? !pretSeule : !toutesPretes || enTraitement || envoiVideoEnCours || depasseQuota) || !projectName.trim()}
                   className="rounded-2xl bg-[#b88a44] px-6 py-4 font-medium text-white shadow-md transition hover:opacity-90 disabled:opacity-50"
                 >
                   {submitting ? "Envoi en cours..." : `Envoyer le projet${photos.length ? ` (${photos.length} photo${photos.length > 1 ? "s" : ""})` : ""}`}
