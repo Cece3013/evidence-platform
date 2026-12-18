@@ -23,6 +23,9 @@ export default function SettingsPage() {
   const [logo, setLogo] = useState<string | null>(null);
   const [logoEnvoi, setLogoEnvoi] = useState(false);
   const [messageLogo, setMessageLogo] = useState("");
+  // Accord facultatif pour l'utilisation des visuels dans la communication d'Évidence
+  const [accordCommunication, setAccordCommunication] = useState(false);
+  const [messageAccord, setMessageAccord] = useState("");
 
   useEffect(() => {
     fetchAccount();
@@ -51,6 +54,7 @@ export default function SettingsPage() {
       setSiret(data.siret || "");
       setWebsite(data.website || "");
       setLogo(data.logo || null);
+      setAccordCommunication(data.accordCommunication === true);
     } catch (err) {
       console.error(err);
     }
@@ -118,6 +122,31 @@ export default function SettingsPage() {
       setMessageLogo("Erreur réseau.");
     }
     setLogoEnvoi(false);
+  };
+
+  const changerAccord = async (valeur: boolean) => {
+    setMessageAccord("");
+    const avant = accordCommunication;
+    setAccordCommunication(valeur);
+    try {
+      const res = await fetch(API_URL + "/api/pro/auth/update", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + localStorage.getItem("evidence_pro_token"),
+        },
+        body: JSON.stringify({ accordCommunication: valeur }),
+      });
+      if (!res.ok) {
+        setAccordCommunication(avant);
+        setMessageAccord("Votre choix n'a pas pu être enregistré. Réessayez.");
+      } else {
+        setMessageAccord(valeur ? "Merci ! Votre accord est enregistré." : "C'est noté : vos visuels ne seront pas utilisés.");
+      }
+    } catch {
+      setAccordCommunication(avant);
+      setMessageAccord("Erreur réseau.");
+    }
   };
 
   const retirerLogo = async () => {
@@ -281,6 +310,26 @@ export default function SettingsPage() {
                 </div>
               </div>
               {messageLogo && <p className="mt-4 text-sm text-[#8c6b34]">{messageLogo}</p>}
+            </section>
+
+            <section className="rounded-[36px] bg-white p-8 shadow-sm max-w-2xl">
+              <h2 className="text-xl font-semibold">Utilisation de vos visuels</h2>
+              <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={accordCommunication}
+                  onChange={(e) => changerAccord(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#b88a44]"
+                />
+                <span>
+                  J&apos;autorise Évidence Home Staging à utiliser les visuels et vidéos de mes projets pour illustrer sa
+                  communication (site internet, réseaux sociaux).
+                  <span className="mt-1 block text-xs text-gray-400">
+                    Facultatif. Vous pouvez modifier ce choix à tout moment ; il n&apos;a aucun effet sur votre abonnement.
+                  </span>
+                </span>
+              </label>
+              {messageAccord && <p className="mt-3 text-sm text-[#8c6b34]">{messageAccord}</p>}
             </section>
 
             <section className="rounded-[36px] bg-white p-8 shadow-sm max-w-2xl">
