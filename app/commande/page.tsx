@@ -70,8 +70,12 @@ export default function CommandePage() {
   const [photosVideo, setPhotosVideo] = useState<PhotoVideo[]>([]);
   const [client, setClient] = useState({ name: "", email: "", phone: "", address: "" });
   const [submitting, setSubmitting] = useState(false);
-  // Acceptation des CGV + renonciation au droit de rétractation (obligatoire)
+  // Trois consentements distincts (18/12/2026), tous obligatoires pour commander :
+  // 1. CGV ; 2. demande expresse de commencement anticipé ;
+  // 3. reconnaissance de la perte du droit de rétractation après exécution complète
   const [cgvAcceptee, setCgvAcceptee] = useState(false);
+  const [executionImmediate, setExecutionImmediate] = useState(false);
+  const [perteDroitReconnue, setPerteDroitReconnue] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
   const [error, setError] = useState("");
   const compteur = useRef(0);
@@ -288,6 +292,14 @@ export default function CommandePage() {
       setError("Merci d'accepter les conditions générales de vente pour continuer.");
       return;
     }
+    if (!executionImmediate) {
+      setError("Merci de cocher la demande de démarrage immédiat de la prestation pour continuer.");
+      return;
+    }
+    if (!perteDroitReconnue) {
+      setError("Merci de cocher la case concernant votre droit de rétractation pour continuer.");
+      return;
+    }
     if (envoiVideoEnCours) {
       setError("Des photos pour la vidéo sont encore en cours d'envoi. Patientez quelques secondes.");
       return;
@@ -302,6 +314,8 @@ export default function CommandePage() {
         body: JSON.stringify({
           formulaId,
           cgvAcceptees: cgvAcceptee,
+          executionImmediate,
+          perteDroitReconnue,
           options: Object.entries(selectedOptions).map(([id, quantity]) => ({ id, quantity })),
           clientEmail: client.email,
           metadata: {
@@ -738,14 +752,40 @@ export default function CommandePage() {
                   <a href="/cgv" target="_blank" rel="noopener noreferrer" className="text-[#8c6b34] underline">
                     conditions générales de vente
                   </a>
-                  . Je demande l&apos;exécution immédiate de la prestation et je renonce expressément à mon
-                  droit de rétractation dès le début de celle-ci.
+                  .
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#efe6d8] bg-[#fdfaf5] p-4 text-sm leading-relaxed text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={executionImmediate}
+                  onChange={(e) => setExecutionImmediate(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#b88a44]"
+                />
+                <span>
+                  Je demande expressément que la prestation commence immédiatement, avant la fin du délai de
+                  rétractation de 14 jours.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#efe6d8] bg-[#fdfaf5] p-4 text-sm leading-relaxed text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={perteDroitReconnue}
+                  onChange={(e) => setPerteDroitReconnue(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#b88a44]"
+                />
+                <span>
+                  Je reconnais que je perdrai mon droit de rétractation une fois la prestation entièrement exécutée,
+                  c&apos;est-à-dire à la livraison de mes visuels. Si je me rétracte avant, le montant correspondant à la
+                  part déjà réalisée restera dû.
                 </span>
               </label>
 
               <button
                 onClick={handlePay}
-                disabled={submitting || !cgvAcceptee}
+                disabled={submitting || !cgvAcceptee || !executionImmediate || !perteDroitReconnue}
                 className="w-full rounded-2xl bg-[#b88a44] px-6 py-4 text-sm font-medium text-white shadow-md transition hover:opacity-90 disabled:opacity-50"
               >
                 {submitting ? (uploadProgress || "Traitement...") : "Payer " + total + "€"}
