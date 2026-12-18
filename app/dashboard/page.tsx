@@ -166,6 +166,7 @@ export default function RealEstateStagingDashboard() {
   // Visite interactive (18/12/2026) : compteur séparé des vidéos, titre facultatif
   const [creerVisite, setCreerVisite] = useState(true);
   const [titreVisite, setTitreVisite] = useState("");
+  const [lienMatterport, setLienMatterport] = useState("");
   const [photosVideo, setPhotosVideo] = useState<PhotoVideo[]>([]);
   const compteurVideo = useRef(0);
 
@@ -428,6 +429,7 @@ export default function RealEstateStagingDashboard() {
           video: videoActive,
           visite: visiteActive,
           titreVisite: visiteActive ? titreVisite.trim() : "",
+          lienMatterport: visiteActive ? lienMatterport.trim() : "",
         }),
       });
       const data = await res.json();
@@ -445,6 +447,7 @@ export default function RealEstateStagingDashboard() {
         setCreerVideo(true);
         setCreerVisite(true);
         setTitreVisite("");
+        setLienMatterport("");
         fetchQuota();
       }
     } catch {
@@ -486,6 +489,7 @@ export default function RealEstateStagingDashboard() {
           photosVideo: videoActive ? photosVideoEnvoyees.map((p) => ({ url: p.url, piece: p.piece || "autre" })) : [],
           visite: visiteActive,
           titreVisite: visiteActive ? titreVisite.trim() : "",
+          lienMatterport: visiteActive ? lienMatterport.trim() : "",
         }),
       });
       const data = await res.json();
@@ -504,6 +508,7 @@ export default function RealEstateStagingDashboard() {
         setCreerVideo(true);
         setCreerVisite(true);
         setTitreVisite("");
+        setLienMatterport("");
         fetchQuota();
       }
     } catch {
@@ -913,6 +918,20 @@ export default function RealEstateStagingDashboard() {
                           className="mt-2 w-full rounded-2xl border border-[#e8dfd2] px-4 py-3 text-sm outline-none focus:border-[#b88a44]"
                         />
                         <p className="mt-1 text-xs text-gray-500">Visible par tous ceux qui ont le lien : évitez l&apos;adresse exacte.</p>
+                        <label className="mt-4 block text-sm font-medium" htmlFor="lien-matterport">
+                          Lien de votre visite 3D Matterport (facultatif)
+                        </label>
+                        <input
+                          id="lien-matterport"
+                          type="url"
+                          value={lienMatterport}
+                          onChange={(e) => setLienMatterport(e.target.value)}
+                          placeholder="https://my.matterport.com/show/?m=…"
+                          className="mt-2 w-full rounded-2xl border border-[#e8dfd2] px-4 py-3 text-sm outline-none focus:border-[#b88a44]"
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                          Si vous avez scanné le bien avec Matterport, la visite 3D s&apos;affichera en haut de votre visite. Vous pourrez aussi l&apos;ajouter plus tard depuis la page du projet.
+                        </p>
                       </div>
                     )}
                   </div>
