@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import LienVisite from "@/app/components/LienVisite";
 
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
 
@@ -152,6 +153,9 @@ export default function SuiviPage() {
             </div>
           </section>
         )}
+
+        {/* Visite interactive (pack Vente accélérée, 18/12/2026) */}
+        {data.visite && <LienVisite visite={data.visite} arrondi="rounded-[36px]" />}
 
         {/* Vidéo (pack Vente accélérée) */}
         {data.pretALivrer && data.videoDemandee && !data.video && (
