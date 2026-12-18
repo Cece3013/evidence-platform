@@ -157,6 +157,9 @@ export default function VisitePage() {
   const m = visite.marque;
   const piece = pieces[index];
   const video = visite.video?.horizontale || visite.video?.verticale || null;
+  // Projet « Photos telles quelles » : aucun visuel transformé, donc ni avant / après ni avertissement
+  const avantApres = pieces.some((p) => p.type === "avant_apres");
+  const transforme = pieces.some((p) => !!p.mention);
 
   return (
     <div className="min-h-screen bg-[#f7f4ef] text-[#1f1f1f]">
@@ -170,13 +173,15 @@ export default function VisitePage() {
       <main className="mx-auto max-w-5xl px-4 py-8 md:px-6">
         <div className="text-center">
           <p className="text-sm uppercase tracking-[0.2em] text-[#8c6b34]">
-            {visite.habite ? "Visite en images" : "Visite en images · Avant / Après"}
+            {avantApres ? "Visite en images · Avant / Après" : "Visite en images"}
           </p>
           {visite.titre && <h1 className="mt-2 text-2xl font-semibold md:text-3xl">{visite.titre}</h1>}
-          <p className="mt-2 text-xs text-gray-500">
-            {visite.habite ? "Mise en valeur virtuelle" : "Projection virtuelle d'aménagement"} : les visuels transformés ne
-            représentent pas l&apos;état réel du bien.
-          </p>
+          {transforme && (
+            <p className="mt-2 text-xs text-gray-500">
+              {visite.habite ? "Mise en valeur virtuelle" : "Projection virtuelle d'aménagement"} : les visuels transformés ne
+              représentent pas l&apos;état réel du bien.
+            </p>
+          )}
         </div>
 
         {pieces.length === 0 ? (
