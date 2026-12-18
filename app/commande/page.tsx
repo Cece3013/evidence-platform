@@ -76,6 +76,8 @@ export default function CommandePage() {
   const [cgvAcceptee, setCgvAcceptee] = useState(false);
   const [executionImmediate, setExecutionImmediate] = useState(false);
   const [perteDroitReconnue, setPerteDroitReconnue] = useState(false);
+  // 4e case, FACULTATIVE et non cochée par défaut : accord pour la communication d'Évidence
+  const [accordCommunication, setAccordCommunication] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
   const [error, setError] = useState("");
   const compteur = useRef(0);
@@ -316,6 +318,7 @@ export default function CommandePage() {
           cgvAcceptees: cgvAcceptee,
           executionImmediate,
           perteDroitReconnue,
+          accordCommunication,
           options: Object.entries(selectedOptions).map(([id, quantity]) => ({ id, quantity })),
           clientEmail: client.email,
           metadata: {
@@ -780,6 +783,21 @@ export default function CommandePage() {
                   Je reconnais que je perdrai mon droit de rétractation une fois la prestation entièrement exécutée,
                   c&apos;est-à-dire à la livraison de mes visuels. Si je me rétracte avant, le montant correspondant à la
                   part déjà réalisée restera dû.
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-dashed border-[#e8dfd2] p-4 text-sm leading-relaxed text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={accordCommunication}
+                  onChange={(e) => setAccordCommunication(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#b88a44]"
+                />
+                <span>
+                  <span className="font-medium text-[#8c6b34]">Facultatif</span> — J&apos;accepte qu&apos;Évidence Home
+                  Staging utilise les visuels et la vidéo de mon bien pour illustrer sa communication (site internet,
+                  réseaux sociaux). Mon choix n&apos;a aucun effet sur ma commande, et je peux retirer mon accord à tout
+                  moment en écrivant à contact@evidence-homestaging.fr.
                 </span>
               </label>
 
