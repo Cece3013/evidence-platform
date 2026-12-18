@@ -146,6 +146,9 @@ export default function RealEstateStagingDashboard() {
   const [messageAchat, setMessageAchat] = useState("");
   // Vidéo : case cochée par défaut, photos complémentaires facultatives
   const [creerVideo, setCreerVideo] = useState(true);
+  // Visite interactive (18/12/2026) : compteur séparé des vidéos, titre facultatif
+  const [creerVisite, setCreerVisite] = useState(true);
+  const [titreVisite, setTitreVisite] = useState("");
   const [photosVideo, setPhotosVideo] = useState<PhotoVideo[]>([]);
   const compteurVideo = useRef(0);
 
@@ -342,6 +345,8 @@ export default function RealEstateStagingDashboard() {
   // ── Vidéo : quota du mois et photos complémentaires (10 photos au plus en tout)
   const quotaVideoAtteint = quota ? (quota.videosRestantes ?? 1) <= 0 : false;
   const videoActive = creerVideo && !quotaVideoAtteint;
+  const quotaVisiteAtteint = quota ? (quota.visitesRestantes ?? 1) <= 0 : false;
+  const visiteActive = creerVisite && !quotaVisiteAtteint;
   const placesVideo = Math.max(0, MAX_PHOTOS_VIDEO - photos.length);
   const photosVideoEnvoyees = photosVideo.filter((p) => p.etat === "prete" && p.url).slice(0, placesVideo);
   const envoiVideoEnCours = videoActive && photosVideo.some((p) => p.etat === "envoi");
@@ -400,6 +405,8 @@ export default function RealEstateStagingDashboard() {
           })),
           video: videoActive,
           photosVideo: videoActive ? photosVideoEnvoyees.map((p) => ({ url: p.url, piece: p.piece || "autre" })) : [],
+          visite: visiteActive,
+          titreVisite: visiteActive ? titreVisite.trim() : "",
         }),
       });
       const data = await res.json();
@@ -408,13 +415,16 @@ export default function RealEstateStagingDashboard() {
       } else {
         setMessage(
           "Projet envoyé ! Vos visuels seront disponibles dans « Mes projets » après validation par notre équipe." +
-            (videoActive ? " La vidéo sera créée dès la livraison des visuels." : "")
+            (videoActive ? " La vidéo sera créée dès la livraison des visuels." : "") +
+            (visiteActive ? " La visite en images sera créée dès la livraison des visuels." : "")
         );
         setProjectName("");
         setTypeBien("");
         setPhotos([]);
         setPhotosVideo([]);
         setCreerVideo(true);
+        setCreerVisite(true);
+        setTitreVisite("");
         fetchQuota();
       }
     } catch {
@@ -464,6 +474,11 @@ export default function RealEstateStagingDashboard() {
                 {quota && quota.videosIncluses !== undefined && (
                   <p className="text-xs text-gray-500">
                     Vidéos : {quota.videosRestantes} / {quota.videosIncluses} restante(s) ce mois-ci
+                  </p>
+                )}
+                {quota && quota.visitesIncluses !== undefined && (
+                  <p className="text-xs text-gray-500">
+                    Visites : {quota.visitesRestantes} / {quota.visitesIncluses} restante(s) ce mois-ci
                   </p>
                 )}
               </div>
@@ -718,6 +733,52 @@ export default function RealEstateStagingDashboard() {
                             )}
                           </>
                         )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {typeBien && (
+                  <div className="rounded-2xl border border-[#efe6d8] bg-white p-5">
+                    <label className={"flex gap-3 text-sm " + (quotaVisiteAtteint ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
+                      <input
+                        type="checkbox"
+                        checked={visiteActive}
+                        disabled={quotaVisiteAtteint}
+                        onChange={(e) => setCreerVisite(e.target.checked)}
+                        className="mt-1"
+                      />
+                      <span>
+                        <span className="font-medium">Créer la visite</span>
+                        <span className="mt-1 block text-gray-500">
+                          Visite en images de votre bien à partager par lien ou QR code : les acquéreurs parcourent le bien pièce par pièce
+                          ({typeBien === "vide" ? "avant / après" : "visuels valorisés"}), aux couleurs de votre agence. Créée automatiquement à la
+                          livraison des visuels, en ligne pendant 6 mois.
+                        </span>
+                        {quota && quota.visitesIncluses !== undefined && (
+                          <span className="mt-1 block text-xs text-[#8c6b34]">
+                            {quotaVisiteAtteint
+                              ? `Quota visite du mois atteint (${quota.visitesIncluses} incluse(s) dans votre offre). Il sera renouvelé le 1er du mois.`
+                              : `Visites ce mois-ci : ${quota.visitesUtilisees} / ${quota.visitesIncluses} utilisée(s).`}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                    {visiteActive && (
+                      <div className="mt-4">
+                        <label className="text-sm font-medium" htmlFor="titre-visite">
+                          Titre de la visite (facultatif)
+                        </label>
+                        <input
+                          id="titre-visite"
+                          type="text"
+                          maxLength={80}
+                          value={titreVisite}
+                          onChange={(e) => setTitreVisite(e.target.value)}
+                          placeholder="Ex. : Appartement T3 – Nîmes centre"
+                          className="mt-2 w-full rounded-2xl border border-[#e8dfd2] px-4 py-3 text-sm outline-none focus:border-[#b88a44]"
+                        />
+                        <p className="mt-1 text-xs text-gray-500">Visible par tous ceux qui ont le lien : évitez l&apos;adresse exacte.</p>
                       </div>
                     )}
                   </div>
