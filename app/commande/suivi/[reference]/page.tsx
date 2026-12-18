@@ -208,6 +208,16 @@ export default function SuiviPage() {
               contact@evidence-homestaging.fr
             </a>
           </p>
+          {/* Fonction de rétractation en ligne (obligatoire depuis le 19/06/2026) */}
+          <p className="mt-3 text-xs text-gray-400">
+            Vous souhaitez annuler votre commande ?{" "}
+            <a
+              href={`/retractation?reference=${encodeURIComponent(data.reference || "")}`}
+              className="text-[#8c6b34] underline"
+            >
+              Se rétracter du contrat ici
+            </a>
+          </p>
         </section>
 
       </div>
