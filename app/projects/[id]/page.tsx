@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardSidebar from "@/app/components/DashboardSidebar";
 import ProtectedRoute from "@/app/components/ProtectedRoute";
+import LienVisite from "@/app/components/LienVisite";
 
 const API_URL = "https://poetic-youthfulness-production-fecb.up.railway.app";
 
@@ -154,6 +155,17 @@ export default function ProjectDetailsPage() {
                     <p className="mt-6 text-center text-xs text-gray-400">La vidéo reste disponible pendant 6 mois.</p>
                   </section>
                 )}
+
+                {/* Visite interactive (18/12/2026) */}
+                {projet.visiteDemandee && !projet.visite && (
+                  <section className="rounded-[32px] bg-white p-8 text-center shadow-sm">
+                    <p className="text-lg font-medium">Votre visite en images est en préparation</p>
+                    <p className="mt-2 text-sm text-gray-500">
+                      Elle sera créée automatiquement dès la livraison des visuels, et vous recevrez son lien par e-mail.
+                    </p>
+                  </section>
+                )}
+                {projet.visite && <LienVisite visite={projet.visite} />}
 
                 {projet.paires.length === 0 ? (
                   <section className="rounded-[32px] bg-white p-12 text-center shadow-sm">
