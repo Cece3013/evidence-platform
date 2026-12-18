@@ -23,6 +23,7 @@ type Visite = {
   marque: Marque;
   pieces: Piece[];
   video: { verticale: string | null; horizontale: string | null } | null;
+  matterport?: string | null;
   disponibleJusquau: string | null;
 };
 
@@ -87,6 +88,42 @@ function Comparateur({ piece }: { piece: Piece }) {
       />
       <p className="text-center text-xs text-gray-400">Faites glisser pour comparer avant et après</p>
     </div>
+  );
+}
+
+// Visite 3D Matterport de l'agence : rien n'est chargé depuis Matterport avant le
+// clic du visiteur (pas de cookie tiers sans action de sa part)
+function Visite3D({ url }: { url: string }) {
+  const [lancee, setLancee] = useState(false);
+  return (
+    <section className="mt-8 rounded-[32px] bg-white p-4 shadow-sm md:p-6">
+      <p className="mb-4 text-center text-lg font-medium">Visite 3D</p>
+      <div className="relative w-full overflow-hidden rounded-2xl bg-[#ece6dc]" style={{ aspectRatio: "16 / 9" }}>
+        {lancee ? (
+          <iframe
+            src={`${url}&play=1`}
+            title="Visite 3D Matterport"
+            allow="xr-spatial-tracking; fullscreen"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLancee(true)}
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center"
+          >
+            <span className="rounded-full bg-[#b88a44] px-6 py-3 text-sm font-medium text-white shadow-md">Lancer la visite 3D</span>
+            <span className="text-xs text-gray-500">Contenu fourni par Matterport</span>
+          </button>
+        )}
+      </div>
+      <p className="mt-3 text-center text-xs">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="text-[#8c6b34] underline">
+          Ouvrir la visite 3D dans un nouvel onglet
+        </a>
+      </p>
+    </section>
   );
 }
 
@@ -183,6 +220,8 @@ export default function VisitePage() {
             </p>
           )}
         </div>
+
+        {visite.matterport && <Visite3D url={visite.matterport} />}
 
         {pieces.length === 0 ? (
           <p className="mt-12 text-center text-gray-500">La visite est en préparation.</p>
