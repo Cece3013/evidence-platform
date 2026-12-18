@@ -24,7 +24,6 @@ export default function MentionsLegalesPage() {
               SIRET : 80876342900020<br />
               Adresse électronique :{" "}
               <a href="mailto:contact@evidence-homestaging.fr" className={lien}>contact@evidence-homestaging.fr</a><br />
-              Téléphone : 06 12 95 04 95<br />
               Directrice de la publication : Cécile PINTARD
             </p>
             <p className="mt-2">
@@ -54,8 +53,7 @@ export default function MentionsLegalesPage() {
               immobilière numérique proposés par Évidence Home Staging.
             </p>
             <p className="mt-2">
-              Les services sont accessibles depuis le site internet et les applications mobiles distribuées sur les
-              plateformes Apple App Store et Google Play.
+              Les services sont accessibles depuis le site internet et l&apos;application mobile Évidence Home Staging.
             </p>
             <p className="mt-2">
               Les prestations comprennent notamment la création de projections virtuelles, la valorisation numérique de
@@ -103,8 +101,7 @@ export default function MentionsLegalesPage() {
             <p className="mt-2">
               Évidence Home Staging<br />
               E-mail :{" "}
-              <a href="mailto:contact@evidence-homestaging.fr" className={lien}>contact@evidence-homestaging.fr</a><br />
-              Téléphone : 06 12 95 04 95
+              <a href="mailto:contact@evidence-homestaging.fr" className={lien}>contact@evidence-homestaging.fr</a>
             </p>
           </section>
 
