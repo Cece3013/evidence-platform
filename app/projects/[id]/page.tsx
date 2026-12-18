@@ -34,6 +34,10 @@ export default function ProjectDetailsPage() {
   const [projet, setProjet] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState("");
+  // Lien Matterport (18/12/2026) : ajout ou modification après l'envoi du projet
+  const [lienMp, setLienMp] = useState("");
+  const [messageMp, setMessageMp] = useState("");
+  const [enregistrementMp, setEnregistrementMp] = useState(false);
 
   useEffect(() => {
     const charger = async () => {
@@ -53,7 +57,10 @@ export default function ProjectDetailsPage() {
           return;
         }
         if (!res.ok) setErreur(data.error || "Projet introuvable.");
-        else setProjet(data);
+        else {
+          setProjet(data);
+          setLienMp(data.lienMatterport || "");
+        }
       } catch {
         setErreur("Erreur réseau.");
       }
@@ -61,6 +68,28 @@ export default function ProjectDetailsPage() {
     };
     if (id) charger();
   }, [id]);
+
+  const enregistrerMatterport = async () => {
+    setMessageMp("");
+    setEnregistrementMp(true);
+    try {
+      const res = await fetch(API_URL + "/api/pro/projects/" + id + "/matterport", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("evidence_pro_token") },
+        body: JSON.stringify({ lien: lienMp.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) setMessageMp(data.error || "Impossible d'enregistrer le lien.");
+      else {
+        setLienMp(data.lienMatterport || "");
+        setProjet((p: any) => ({ ...p, lienMatterport: data.lienMatterport }));
+        setMessageMp(data.lienMatterport ? "Lien enregistré : la visite 3D apparaît dans votre visite." : "Lien retiré.");
+      }
+    } catch {
+      setMessageMp("Erreur réseau.");
+    }
+    setEnregistrementMp(false);
+  };
 
   return (
     <ProtectedRoute>
@@ -168,6 +197,32 @@ export default function ProjectDetailsPage() {
                   </section>
                 )}
                 {projet.visite && <LienVisite visite={projet.visite} />}
+                {projet.visiteDemandee && (
+                  <section className="rounded-[32px] bg-white p-8 shadow-sm">
+                    <p className="text-lg font-medium">Visite 3D Matterport (facultatif)</p>
+                    <p className="mt-2 text-sm text-gray-600">
+                      Collez le lien de partage de votre scan Matterport : la visite 3D s&apos;affichera en haut de votre visite en images.
+                    </p>
+                    <div className="mt-4 flex flex-col gap-3 md:flex-row">
+                      <input
+                        type="url"
+                        value={lienMp}
+                        onChange={(e) => setLienMp(e.target.value)}
+                        placeholder="https://my.matterport.com/show/?m=…"
+                        className="flex-1 rounded-2xl border border-[#e8dfd2] px-4 py-3 text-sm outline-none focus:border-[#b88a44]"
+                      />
+                      <button
+                        type="button"
+                        onClick={enregistrerMatterport}
+                        disabled={enregistrementMp}
+                        className="rounded-2xl bg-[#b88a44] px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
+                      >
+                        {enregistrementMp ? "Enregistrement…" : "Enregistrer"}
+                      </button>
+                    </div>
+                    {messageMp && <p className="mt-2 text-sm text-[#8c6b34]">{messageMp}</p>}
+                  </section>
+                )}
 
                 {projet.typeBien === "Sans retouche" ? (
                   <section className="rounded-[32px] bg-white p-12 text-center shadow-sm">
